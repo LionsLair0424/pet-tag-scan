@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I'm lost! Please help me get home</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#faf3e8;color:#2b2118;margin:0;padding:24px;text-align:center}
+  h1{font-size:2rem;margin:.3em 0}
+  .card{max-width:420px;margin:0 auto}
+  .btn{display:block;margin:14px 0;padding:18px;border-radius:14px;font-size:1.2rem;font-weight:700;text-decoration:none;color:#fff;background:#b3541e;border:0;width:100%}
+  .btn.alt{background:#2b2118}
+  #status{margin:16px 0;font-size:1rem;color:#5a4a3a}
+  small{color:#7a6a5a}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1 id="title">Hi! I'm lost.</h1>
+  <p>Thank you for helping me get home. Tap the button so my family knows where I am.</p>
+  <button class="btn" id="share">Tell my family where I am</button>
+  <a class="btn alt" id="call" href="#">Call my family</a>
+  <div id="status"></div>
+  <small>Sharing your location only sends a map link to my owners. Nothing else is saved.</small>
+</div>
+<script>
+// CONFIG: optional phone number for the Call button
+const PHONE = "";
+
+const pets = {keeva:"Keeva", seth:"Seth"};
+const key = (new URLSearchParams(location.search).get("pet")||"").toLowerCase();
+const pet = pets[key] || "your pet";
+document.getElementById("title").textContent = pet === "your pet" ? "Hi! I'm lost." : "Hi! I'm " + pet + ", and I'm lost.";
+const callBtn = document.getElementById("call");
+if (PHONE) callBtn.href = "tel:" + PHONE; else callBtn.style.display = "none";
+const statusEl = document.getElementById("status");
+
+const TOPIC = "lucky-pets-d9e5454affd2"; // alert channel (public in the page source)
+function notify(extra){
+  extra = extra || {};
+  const body = {topic: TOPIC, tags:["dog","round_pushpin"]};
+  if (extra.lat !== undefined) {
+    const map = "https://maps.google.com/?q=" + extra.lat + "," + extra.lon;
+    body.title = pet + " was found!";
+    body.message = "Location within about " + Math.round(extra.acc) + " m. Tap to open the map.";
+    body.priority = 5; body.click = map;
+    body.actions = [{action:"view", label:"Open map", url: map}];
+  } else {
+    body.title = pet + "'s tag was scanned!";
+    body.message = "Someone just scanned the tag. Waiting to see if they share their location.";
+    body.priority = 4;
+  }
+  return fetch("https://ntfy.sh/", {method:"POST", body: JSON.stringify(body)});
+}
+
+// 1) The moment the page opens, send a "scanned" alert (no permission needed)
+notify().catch(()=>{});
+
+// 2) Ask for location when the finder taps the button
+document.getElementById("share").addEventListener("click", () => {
+  if (!navigator.geolocation){ statusEl.textContent = "This phone can't share location. Please call my family instead."; return; }
+  statusEl.textContent = "Getting location... tap Allow when your phone asks.";
+  navigator.geolocation.getCurrentPosition(pos => {
+    const {latitude:la, longitude:lo, accuracy:ac} = pos.coords;
+    notify({lat:la, lon:lo, acc:ac})
+      .then(()=>{ statusEl.textContent = "Thank you! My family has been told where I am."; })
+      .catch(()=>{ statusEl.textContent = "Couldn't send. Please call my family."; });
+  }, err => {
+    statusEl.textContent = "No problem. My family was told the tag was scanned. If you can, please call them.";
+  }, {enableHighAccuracy:true, timeout:20000});
+});
+</script>
+</body>
+</html>
