@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>I'm lost! Please help me get home</title>
 <style>
@@ -53,7 +54,7 @@ function notify(extra){
     p.set("message", extra.note || "Someone just scanned the tag. Waiting to see if they share their location.");
     p.set("priority", "4");
   }
-  return new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = "https://ntfy.sh/" + TOPIC + "/publish?" + p.toString(); });
+  return new Promise(res => { const i = new Image(); i.referrerPolicy = "no-referrer"; i.onload = i.onerror = () => res(); i.src = "https://ntfy.sh/" + TOPIC + "/publish?" + p.toString(); });
 }
 
 // 1) The moment the page opens, send a "scanned" alert (no permission needed)
