@@ -2,7 +2,6 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>I'm lost! Please help me get home</title>
 <style>
@@ -36,25 +35,11 @@ const callBtn = document.getElementById("call");
 if (PHONE) callBtn.href = "tel:" + PHONE; else callBtn.style.display = "none";
 const statusEl = document.getElementById("status");
 
-const TOPIC = "lucky-pets-d9e5454affd2"; // alert channel (public in the page source)
-
-// Sends an alert with a simple image-style GET request. This works in every
-// phone browser (no cross-site permission problems) and needs no reply.
+// Alerts go through a small server function (netlify/functions/alert.mjs).
+// The secret alert channel name is stored on the server, not in this page.
 function notify(extra){
-  extra = extra || {};
-  const p = new URLSearchParams({tags:"dog,round_pushpin"});
-  if (extra.lat !== undefined) {
-    const map = "https://maps.google.com/?q=" + extra.lat + "," + extra.lon;
-    p.set("title", pet + " was found!");
-    p.set("message", "Location within about " + Math.round(extra.acc) + " m. Tap to open the map.");
-    p.set("priority", "5"); p.set("click", map);
-    p.set("actions", "view, Open map, " + map);
-  } else {
-    p.set("title", pet + "'s tag was scanned!");
-    p.set("message", extra.note || "Someone just scanned the tag. Waiting to see if they share their location.");
-    p.set("priority", "4");
-  }
-  return new Promise(res => { const i = new Image(); i.referrerPolicy = "no-referrer"; i.onload = i.onerror = () => res(); i.src = "https://ntfy.sh/" + TOPIC + "/publish?" + p.toString(); });
+  return fetch("/api/alert", {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify(Object.assign({pet:key}, extra||{}))}).catch(()=>{});
 }
 
 // 1) The moment the page opens, send a "scanned" alert (no permission needed)
