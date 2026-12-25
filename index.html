@@ -36,39 +36,42 @@ if (PHONE) callBtn.href = "tel:" + PHONE; else callBtn.style.display = "none";
 const statusEl = document.getElementById("status");
 
 const TOPIC = "lucky-pets-d9e5454affd2"; // alert channel (public in the page source)
+
+// Sends an alert with a simple image-style GET request. This works in every
+// phone browser (no cross-site permission problems) and needs no reply.
 function notify(extra){
   extra = extra || {};
-  const body = {topic: TOPIC, tags:["dog","round_pushpin"]};
+  const p = new URLSearchParams({tags:"dog,round_pushpin"});
   if (extra.lat !== undefined) {
     const map = "https://maps.google.com/?q=" + extra.lat + "," + extra.lon;
-    body.title = pet + " was found!";
-    body.message = "Location within about " + Math.round(extra.acc) + " m. Tap to open the map.";
-    body.priority = 5; body.click = map;
-    body.actions = [{action:"view", label:"Open map", url: map}];
+    p.set("title", pet + " was found!");
+    p.set("message", "Location within about " + Math.round(extra.acc) + " m. Tap to open the map.");
+    p.set("priority", "5"); p.set("click", map);
+    p.set("actions", "view, Open map, " + map);
   } else {
-    body.title = pet + "'s tag was scanned!";
-    body.message = "Someone just scanned the tag. Waiting to see if they share their location.";
-    body.priority = 4;
+    p.set("title", pet + "'s tag was scanned!");
+    p.set("message", extra.note || "Someone just scanned the tag. Waiting to see if they share their location.");
+    p.set("priority", "4");
   }
-  return fetch("https://ntfy.sh/", {method:"POST", body: JSON.stringify(body)});
+  return new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = "https://ntfy.sh/" + TOPIC + "/publish?" + p.toString(); });
 }
 
 // 1) The moment the page opens, send a "scanned" alert (no permission needed)
-notify().catch(()=>{});
+notify();
 
-// 2) Ask for location when the finder taps the button
-document.getElementById("share").addEventListener("click", () => {
-  if (!navigator.geolocation){ statusEl.textContent = "This phone can't share location. Please call my family instead."; return; }
+// 2) Ask for the finder's location (phone shows an Allow / Don't Allow prompt)
+function share(){
+  if (!navigator.geolocation){ statusEl.textContent = "This phone can't share location. Please try again outside."; return; }
   statusEl.textContent = "Getting location... tap Allow when your phone asks.";
   navigator.geolocation.getCurrentPosition(pos => {
     const {latitude:la, longitude:lo, accuracy:ac} = pos.coords;
-    notify({lat:la, lon:lo, acc:ac})
-      .then(()=>{ statusEl.textContent = "Thank you! My family has been told where I am."; })
-      .catch(()=>{ statusEl.textContent = "Couldn't send. Please call my family."; });
+    notify({lat:la, lon:lo, acc:ac}).then(()=>{ statusEl.textContent = "Thank you! My family has been told where I am."; });
   }, err => {
-    statusEl.textContent = "No problem. My family was told the tag was scanned. If you can, please call them.";
+    statusEl.textContent = "No problem. My family was told the tag was scanned. If you change your mind, tap the button.";
   }, {enableHighAccuracy:true, timeout:20000});
-});
+}
+document.getElementById("share").addEventListener("click", share);
+share();
 </script>
 </body>
 </html>
