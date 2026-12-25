@@ -19,20 +19,25 @@
   <h1 id="title">Hi! I'm lost.</h1>
   <p>Thank you for helping me get home. Tap the button so my family knows where I am.</p>
   <button class="btn" id="share">Tell my family where I am</button>
-  <a class="btn alt" id="call" href="#">Call my family</a>
+  <div id="contacts"></div>
   <div id="status"></div>
   <small>Sharing your location only sends a map link to my owners. Nothing else is saved.</small>
 </div>
 <script>
-// CONFIG: optional phone number for the Call button
-const PHONE = "";
-
 const pets = {keeva:"Keeva", seth:"Seth"};
 const key = (new URLSearchParams(location.search).get("pet")||"").toLowerCase();
 const pet = pets[key] || "your pet";
 document.getElementById("title").textContent = pet === "your pet" ? "Hi! I'm lost." : "Hi! I'm " + pet + ", and I'm lost.";
-const callBtn = document.getElementById("call");
-if (PHONE) callBtn.href = "tel:" + PHONE; else callBtn.style.display = "none";
+fetch("/api/contacts").then(r => r.json()).then(list => {
+  const box = document.getElementById("contacts");
+  list.forEach(c => {
+    const call = document.createElement("a");
+    call.className = "btn alt"; call.href = "tel:" + c.phone; call.textContent = "Call " + c.name;
+    const text = document.createElement("a");
+    text.className = "btn alt"; text.href = "sms:" + c.phone; text.textContent = "Text " + c.name;
+    box.appendChild(call); box.appendChild(text);
+  });
+}).catch(() => {});
 const statusEl = document.getElementById("status");
 
 // Alerts go through a small server function (netlify/functions/alert.mjs).
