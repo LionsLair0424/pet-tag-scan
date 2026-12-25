@@ -24,7 +24,7 @@
   <small>Sharing your location only sends a map link to my owners. Nothing else is saved.</small>
 </div>
 <script>
-const pets = {keeva:"Keeva", seth:"Seth", culann:"Cu-lann"};
+const pets = {keeva:"Keeva", seth:"Seth", culann:"Cu Llann"};
 const key = (new URLSearchParams(location.search).get("pet")||"").toLowerCase();
 const pet = pets[key] || "your pet";
 document.getElementById("title").textContent = pet === "your pet" ? "Hi! I'm lost." : "Hi! I'm " + pet + ", and I'm lost.";

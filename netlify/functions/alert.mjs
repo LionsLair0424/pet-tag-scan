@@ -1,6 +1,6 @@
 // Sends the alert to ntfy. The secret channel name lives in the Netlify
 // environment variable NTFY_TOPIC, never in the public page.
-const PETS = { keeva: "Keeva", seth: "Seth", culann: "Cu-lann" };
+const PETS = { keeva: "Keeva", seth: "Seth", culann: "Cu Llann" };
 
 export default async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
